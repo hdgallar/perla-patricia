@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PERLA PATRICIA — Edición Nintendo Switch</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="gl-canvas"></canvas>
+
+    <!-- Sleek Modern Nintendo Switch Frosted HUD -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-left">
+        <div class="hud-pill hud-stage">
+          <span class="joy-dot joy-blue"></span>
+          <span class="label">ETAPA</span>
+          <span id="hud-stage-num" class="value">1/3</span>
+          <span id="hud-stage-name" class="subvalue">Pradera del Hueso</span>
+        </div>
+        <div class="hud-pill hud-bones">
+          <span class="icon">🦴</span>
+          <span id="hud-bones" class="value">0/12</span>
+        </div>
+        <div class="hud-pill hud-lives" id="hud-lives" aria-label="Vidas">
+          ❤❤❤
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-pill hud-timer">
+          <span class="icon">⏱</span>
+          <span id="hud-timer" class="value mono">00:00.0</span>
+        </div>
+        <div class="hud-pill hud-dash" title="Dash de Perla Patricia (Shift)">
+          <span class="label">DASH</span>
+          <div class="dash-bar"><div id="dash-fill" class="dash-fill"></div></div>
+        </div>
+        <button id="btn-mute" class="icon-btn" title="Silenciar / Activar sonido (M)" aria-label="Sonido">🔊</button>
+        <button id="btn-restart" class="icon-btn" title="Reiniciar etapa (R)" aria-label="Reiniciar etapa">↺</button>
+        <button id="btn-menu" class="icon-btn" title="Menú principal" aria-label="Menú principal">☰</button>
+      </div>
+    </header>
+
+    <!-- Live Stage Progress Track (Nintendo Switch style!) -->
+    <div id="progress-wrap" class="progress-wrap hidden" aria-hidden="true">
+      <span class="prog-end">🏁</span>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+        <div id="progress-paw" class="progress-paw">🐾</div>
+      </div>
+      <span class="prog-end">🏆</span>
+    </div>
+
+    <!-- Floating cheer / checkpoint toast -->
+    <div id="toast" class="toast hidden">¡CHECKPOINT, PERLA PATRICIA!</div>
+
+    <!-- Sleek controls chip bar -->
+    <div id="controls-bar" class="controls-bar hidden">
+      <span><kbd>WASD</kbd> Mover</span>
+      <span><kbd>ESPACIO</kbd> Salto ×2</span>
+      <span><kbd>SHIFT</kbd> Dash</span>
+      <span><kbd>Q</kbd>/<kbd>E</kbd> o arrastrar: Cámara</span>
+    </div>
+
+    <!-- Joy-Con Touch Controls -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div class="touch-dpad">
+        <button data-dir="up" class="t-btn t-up" aria-label="Adelante">▲</button>
+        <button data-dir="left" class="t-btn t-left" aria-label="Izquierda">◄</button>
+        <button data-dir="right" class="t-btn t-right" aria-label="Derecha">►</button>
+        <button data-dir="down" class="t-btn t-down" aria-label="Atrás">▼</button>
+      </div>
+      <div class="touch-actions">
+        <button id="t-dash" class="t-btn t-action t-dash" aria-label="Dash">DASH</button>
+        <button id="t-jump" class="t-btn t-action t-jump" aria-label="Saltar">SALTO</button>
+      </div>
+    </div>
+
+    <!-- Sleek Lower-Docked Nintendo Switch Title Screen (leaves Perla clearly visible above!) -->
+    <section id="title-screen" class="overlay overlay-title">
+      <div class="title-card switch-title-card">
+        <div class="switch-brand">
+          <span class="joy-pill joy-blue-bg"></span>
+          <span class="brand-text">EDICIÓN ESPECIAL · PERLA PATRICIA</span>
+          <span class="joy-pill joy-red-bg"></span>
+        </div>
+
+        <h1 class="game-title">
+          <span class="t-main">PERLA</span>
+          <span class="t-patricia">PATRICIA</span>
+        </h1>
+        <p class="subtitle">¡Corre, salta, haz dash y conquista el Trofeo Dorado con Perla Patricia!</p>
+
+        <div class="stage-select" role="group" aria-label="Elegir etapa">
+          <button class="stage-chip active" data-stage="0">
+            <span class="chip-num chip-green">1</span>
+            <span class="chip-title">Pradera del Hueso</span>
+            <span class="chip-best" id="best-0">Mejor: —</span>
+          </button>
+          <button class="stage-chip" data-stage="1">
+            <span class="chip-num chip-orange">2</span>
+            <span class="chip-title">Cañón del Queso</span>
+            <span class="chip-best" id="best-1">Mejor: —</span>
+          </button>
+          <button class="stage-chip" data-stage="2">
+            <span class="chip-num chip-purple">3</span>
+            <span class="chip-title">Castillo Nuboso</span>
+            <span class="chip-best" id="best-2">Mejor: —</span>
+          </button>
+        </div>
+
+        <button id="btn-play" class="btn-primary">▶ JUGAR AHORA</button>
+      </div>
+    </section>
+
+    <!-- Stage Clear Overlay -->
+    <section id="victory-screen" class="overlay hidden">
+      <div class="title-card modal-card">
+        <div class="switch-badge badge-gold">★ ¡BRAVO, PERLA PATRICIA! ★</div>
+        <h2 id="victory-title" class="victory-title">¡GUAU, PERLA PATRICIA!</h2>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">TIEMPO</span>
+            <span id="v-time" class="stat-val mono">00:00.0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">HUESOS</span>
+            <span id="v-bones" class="stat-val">0/12</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">RÉCORD</span>
+            <span id="v-best" class="stat-val mono">—</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-next-stage" class="btn-primary">SIGUIENTE ETAPA →</button>
+          <button id="btn-replay-stage" class="btn-secondary">REPETIR</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- All Stages Completed Overlay -->
+    <section id="win-all-screen" class="overlay hidden">
+      <div class="title-card modal-card">
+        <div class="switch-badge badge-gold">🏆 ¡CAMPEONA PERLA PATRICIA! 🏆</div>
+        <h2 class="victory-title">¡CONQUISTASTE LAS 3 ETAPAS!</h2>
+        <p class="subtitle">¡Perla Patricia, con su chaleco rosado y patitas veloces, es una estrella brillante!</p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">TIEMPO FINAL</span>
+            <span id="va-time" class="stat-val mono">00:00.0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">HUESOS ETAPA 3</span>
+            <span id="va-bones" class="stat-val">0/14</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-play-again" class="btn-primary">JUGAR DE NUEVO</button>
+          <button id="btn-back-menu" class="btn-secondary">MENÚ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="gameover-screen" class="overlay hidden">
+      <div class="title-card modal-card">
+        <div class="switch-badge badge-red">¡ANÍMATE, PERLA PATRICIA!</div>
+        <h2 class="victory-title">¡Inténtalo otra vez!</h2>
+        <p class="subtitle">¡Perla Patricia sacudió las orejas y está lista para volver a intentarlo!</p>
+        <div class="btn-row">
+          <button id="btn-retry-gameover" class="btn-primary">REINTENTAR ETAPA</button>
+          <button id="btn-gameover-menu" class="btn-secondary">MENÚ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- WebGL fallback -->
+    <div id="webgl-error" class="overlay hidden">
+      <div class="title-card modal-card">
+        <h2 class="victory-title">WebGL no está disponible</h2>
+        <p class="subtitle">Abre este archivo en un navegador moderno (Chrome, Edge, Firefox o Safari) con aceleración gráfica activada.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="src/audio.js"></script>
+  <script src="src/webgl.js"></script>
+  <script src="src/levels.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>
